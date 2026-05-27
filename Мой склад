@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0a1628">
+    <title>Склад - Рабочее приложение</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-dark: #0a1628;
+            --bg-card: #132238;
+            --primary: #1a73e8;
+            --primary-light: #4a9af5;
+            --accent: #ffd700;
+            --danger: #e74c3c;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --info: #3498db;
+            --text: #e8ecf1;
+            --text-secondary: #a0b4cc;
+            --border: #1e3354;
+            --input-bg: #0f1d33;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        .app-container {
+            max-width: 480px;
+            margin: 0 auto;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* Экран приветствия */
+        .splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(160deg, #0a1628 0%, #0d1f3c 40%, #132a4a 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: fadeIn 0.8s ease;
+        }
+
+        .splash-screen.hidden {
+            animation: fadeOut 0.5s ease forwards;
+            pointer-events: none;
+        }
+
+        .lightning-container {
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        .lightning {
+            font-size: 80px;
+            color: var(--accent);
+            animation: pulse 2s infinite, glowLightning 1.5s infinite alternate;
+            filter: drop-shadow(0 0 30px rgba(255, 215, 0, 0.8));
+            text-shadow: 0 0 40px rgba(255, 215, 0, 0.6);
+        }
+
+        .lightning-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 120px;
+            height: 120px;
+            border: 2px solid rgba(255, 215, 0, 0.3);
+            border-radius: 50%;
+            animation: ringRotate 4s linear infinite;
+        }
+
+        .lightning-ring:nth-child(2) {
+            width: 150px;
+            height: 150px;
+            animation-duration: 6s;
+            animation-direction: reverse;
+            border-color: rgba(255, 215, 0, 0.15);
+        }
+
+        .welcome-text {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text);
+            text-align: center;
+            animation: slideUp 0.8s ease;
+            text-shadow: 0 0 20px rgba(74, 154, 245, 0.3);
+        }
+
+        .welcome-subtitle {
+            font-size: 16px;
+            color: var(--text-secondary);
+            margin-top: 8px;
+            animation: slideUp 1s ease;
+        }
+
+        /* Экран авторизации */
+        .auth-screen {
+            display: none;
+            min-height: 100vh;
+            padding: 20px;
+            background: linear-gradient(180deg, #0a1628 0%, #0d1f3c 100%);
+        }
+
+        .auth-screen.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .auth-header {
+            text-align: center;
+            margin: 30px 0 20px;
+        }
+
+        .auth-logo {
+            font-size: 50px;
+            color: var(--accent);
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .auth-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .auth-subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        .auth-form {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            overflow-y: auto;
+            padding-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-input,
+        .form-select {
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 16px;
+            color: var(--text);
+            font-size: 15px;
+            transition: all 0.3s ease;
+            outline: none;
+            width: 100%;
+            -webkit-appearance: none;
+        }
+
+        .form-input:focus,
+        .form-select:focus {
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.15);
+        }
+
+        .form-select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23a0b4cc' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            padding-right: 40px;
+            cursor: pointer;
+        }
+
+        .btn {
+            padding: 16px 24px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s ease;
+            text-align: center;
+            letter-spacing: 0.3px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 15px rgba(26, 115, 232, 0.4);
+        }
+
+        .btn-primary:active {
+            background: #1557b0;
+            transform: scale(0.97);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--primary-light);
+            border: 1px solid var(--border);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-block {
+            width: 100%;
+        }
+
+        .btn-sm {
+            padding: 10px 16px;
+            font-size: 13px;
+            border-radius: 8px;
+        }
+
+        /* Основной экран */
+        .main-screen {
+            display: none;
+            min-height: 100vh;
+            background: var(--bg-dark);
+        }
+
+        .main-screen.active {
+            display: block;
+        }
+
+        .top-bar {
+            background: var(--bg-card);
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .user-info-top {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 18px;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .user-name-small {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .user-role-small {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .btn-logout {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-logout:active {
+            background: var(--danger);
+            border-color: var(--danger);
+            color: white;
+        }
+
+        .tab-nav {
+            display: flex;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 75px;
+            z-index: 99;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 14px 10px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .tab-btn.active {
+            color: var(--primary-light);
+            border-bottom-color: var(--primary-light);
+        }
+
+        .tab-content {
+            display: none;
+            padding: 16px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Инфо-карточка */
+        .info-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .info-card-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-size: 14px;
+            border-bottom: 1px solid rgba(30, 51, 84, 0.3);
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: var(--text-secondary);
+        }
+
+        .info-value {
+            color: var(--text);
+            font-weight: 500;
+        }
+
+        /* Календарь */
+        .calendar-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .calendar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .calendar-month {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .calendar-nav {
+            display: flex;
+            gap: 8px;
+        }
+
+        .calendar-nav-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: all 0.3s;
+        }
+
+        .calendar-nav-btn:active {
+            background: var(--primary);
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            margin-bottom: 10px;
+        }
+
+        .calendar-day-header {
+            text-align: center;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            padding: 8px 0;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            background: var(--bg-card);
+            border: 1px solid transparent;
+            color: var(--text);
+        }
+
+        .calendar-day:hover {
+            border-color: var(--primary-light);
+        }
+        .calendar-day:active {
+            transform: scale(0.9);
+        }
+        .calendar-day.empty {
+            background: transparent;
+            cursor: default;
+            border: none;
+        }
+        .calendar-day.today {
+            border: 2px solid var(--primary-light) !important;
+            font-weight: 700;
+        }
+        .calendar-day.auto-shift {
+            background: #1a3a5c;
+            border-color: #2a5a8c;
+        }
+        .calendar-day.night-shift {
+            background: #1a2a4a;
+            border-color: #2a4a7a;
+        }
+        .calendar-day.day-shift {
+            background: #1a3a5c;
+            border-color: #2a5a8c;
+        }
+        .calendar-day.overtime {
+            background: #3d2e0a;
+            border-color: #8a6d1b;
+            color: var(--accent);
+        }
+        .calendar-day.vacation {
+            background: #1a3d2a;
+            border-color: #2a6d3d;
+            color: var(--success);
+        }
+        .calendar-day.sick {
+            background: #3d1a1a;
+            border-color: #6d2a2a;
+            color: #ff6b6b;
+        }
+        .calendar-day.day-off {
+            background: #2a1a3d;
+            border-color: #4a2a6d;
+            color: #b388ff;
+        }
+        .calendar-day.unpaid {
+            background: #3d2a1a;
+            border-color: #6d4a2a;
+            color: #ffb74d;
+        }
+        .calendar-day.extra-work {
+            background: #1a2a3d;
+            border-color: #2a4a6d;
+            color: #64b5f6;
+        }
+
+        .calendar-day-time {
+            font-size: 8px;
+            opacity: 0.8;
+            margin-top: 1px;
+            line-height: 1;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 12px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        /* Прогресс-бар */
+        .progress-bar {
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            margin: 8px 0;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--primary-light);
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+
+        /* Модальное окно */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 200;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            animation: fadeIn 0.3s ease;
+        }
+        .modal-overlay.hidden {
+            display: none;
+        }
+        .modal {
+            background: var(--bg-card);
+            border-radius: 20px 20px 0 0;
+            padding: 24px 20px 30px;
+            width: 100%;
+            max-width: 480px;
+            animation: slideUp 0.3s ease;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        .modal-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: var(--text);
+        }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+        .modal-actions .btn {
+            flex: 1;
+            min-width: 100px;
+        }
+
+        .modal-info {
+            background: rgba(26, 115, 232, 0.1);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-align: center;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+        @keyframes glowLightning {
+            from { filter: drop-shadow(0 0 20px rgba(255,215,0,0.6)); }
+            to { filter: drop-shadow(0 0 50px rgba(255,215,0,1)); }
+        }
+        @keyframes ringRotate {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e3354;
+            color: white;
+            padding: 14px 24px;
+            border-radius: 25px;
+            font-size: 14px;
+            z-index: 300;
+            animation: slideUp 0.3s ease;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+            text-align: center;
+            max-width: 90%;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Адаптив */
+        @media (max-width: 360px) {
+            .calendar-day {
+                font-size: 11px;
+                border-radius: 8px;
+            }
+            .calendar-day-time {
+                font-size: 7px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app">
+        <!-- Сплэш-экран -->
+        <div class="splash-screen" id="splashScreen">
+            <div class="lightning-container">
+                <div class="lightning-ring"></div>
+                <div class="lightning-ring"></div>
+                <div class="lightning">⚡</div>
+            </div>
+            <div class="welcome-text" id="welcomeUserText">Добро пожаловать!</div>
+            <div class="welcome-subtitle">Складское приложение</div>
+        </div>
+
+        <!-- Экран авторизации -->
+        <div class="auth-screen" id="authScreen">
+            <div class="auth-header">
+                <div class="auth-logo">⚡</div>
+                <div class="auth-title">Вход в приложение</div>
+                <div class="auth-subtitle" id="authModeText">Регистрация нового сотрудника</div>
+            </div>
+            <form class="auth-form" id="authForm">
+                <div class="form-group">
+                    <label class="form-label">ФИО</label>
+                    <input type="text" class="form-input" id="fullName" placeholder="Иванов Иван Иванович" required>
+                </div>
+                <div class="form-group" id="emailGroup">
+                    <label class="form-label">Электронная почта</label>
+                    <input type="email" class="form-input" id="email" placeholder="example@mail.ru">
+                </div>
+                <div class="form-group" id="phoneGroup">
+                    <label class="form-label">Номер телефона</label>
+                    <input type="tel" class="form-input" id="phone" placeholder="+7 (999) 123-45-67">
+                </div>
+                <div class="form-group" id="positionGroup">
+                    <label class="form-label">Должность</label>
+                    <select class="form-select" id="position">
+                        <option value="">Выберите должность</option>
+                        <option value="Кладовщик">Кладовщик</option>
+                        <option value="Водитель погрузчика">Водитель погрузчика</option>
+                        <option value="Сортировщик">Сортировщик</option>
+                        <option value="Упаковщик">Упаковщик</option>
+                        <option value="Интернет-решения">Интернет-решения</option>
+                        <option value="ВСО">ВСО</option>
+                    </select>
+                </div>
+                <div class="form-group" id="scheduleGroup">
+                    <label class="form-label">График работы</label>
+                    <select class="form-select" id="schedule">
+                        <option value="">Выберите график</option>
+                        <option value="5/2">5/2 (5 рабочих, 2 выходных)</option>
+                        <option value="2/2">2/2 (2 рабочих, 2 выходных)</option>
+                        <option value="2/2/2">2/2/2 (2 дня, 2 ночи, 2 выходных)</option>
+                        <option value="3/1">3/1 (3 рабочих, 1 выходной)</option>
+                        <option value="2/2 только ночь">2/2 только ночь</option>
+                    </select>
+                </div>
+                <div class="form-group" id="timeGroup">
+                    <label class="form-label">Время работы</label>
+                    <select class="form-select" id="workTime">
+                        <option value="">Выберите время</option>
+                        <option value="08:00-20:00">08:00-20:00 (дневная смена)</option>
+                        <option value="20:00-08:00">20:00-08:00 (ночная смена)</option>
+                        <option value="11:00-20:00">11:00-20:00</option>
+                        <option value="08:00-17:00">08:00-17:00</option>
+                        <option value="08:00-21:00">08:00-21:00</option>
+                        <option value="13:00-23:00">13:00-23:00</option>
+                        <option value="10:00-22:00">10:00-22:00</option>
+                        <option value="12:00-00:00">12:00-00:00</option>
+                    </select>
+                </div>
+                <div class="form-group" id="startDateGroup">
+                    <label class="form-label">Дата начала работы (для расчёта смен)</label>
+                    <input type="date" class="form-input" id="startDate">
+                </div>
+                <div class="form-group" id="passwordGroup">
+                    <label class="form-label">Пароль</label>
+                    <input type="password" class="form-input" id="password" placeholder="Придумайте пароль" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" id="authSubmitBtn">Зарегистрироваться</button>
+                <button type="button" class="btn btn-secondary btn-block" id="switchAuthMode">Уже есть аккаунт? Войти</button>
+            </form>
+        </div>
+
+        <!-- Основной экран -->
+        <div class="main-screen" id="mainScreen">
+            <div class="top-bar">
+                <div class="user-info-top">
+                    <div class="user-avatar" id="userAvatar">И</div>
+                    <div>
+                        <div class="user-name-small" id="userNameTop">Иванов И.И.</div>
+                        <div class="user-role-small" id="userRoleTop">Кладовщик</div>
+                    </div>
+                </div>
+                <button class="btn-logout" onclick="logout()">Выйти</button>
+            </div>
+
+            <div class="tab-nav">
+                <button class="tab-btn active" data-tab="calendar">📅 Календарь смен</button>
+                <button class="tab-btn" data-tab="profile">👤 Профиль</button>
+            </div>
+
+            <!-- Вкладка Календарь -->
+            <div class="tab-content active" id="tab-calendar">
+                <!-- Инфо о графике -->
+                <div class="info-card" id="scheduleInfo">
+                    <div class="info-card-title">📊 Информация о графике</div>
+                    <div id="scheduleInfoContent"></div>
+                </div>
+
+                <div class="calendar-controls">
+                    <button class="btn btn-sm btn-primary" onclick="recalculateAllShifts()">🔄 Пересчитать все смены</button>
+                    <button class="btn btn-sm btn-secondary" onclick="openDayModal()">➕ Отметить день</button>
+                </div>
+
+                <div class="calendar-header">
+                    <span class="calendar-month" id="calendarMonth">Май 2026</span>
+                    <div class="calendar-nav">
+                        <button class="calendar-nav-btn" onclick="changeMonth(-1)">◀</button>
+                        <button class="calendar-nav-btn" onclick="changeMonth(1)">▶</button>
+                    </div>
+                </div>
+                <div class="calendar-grid" id="calendarDays"></div>
+                <div class="legend">
+                    <div class="legend-item"><div class="legend-dot" style="background:#1a3a5c;border:1px solid #2a5a8c;"></div> Дневная смена</div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#1a2a4a;border:1px solid #2a4a7a;"></div> Ночная смена</div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#3d2e0a;border:1px solid #8a6d1b;"></div> Подработка</div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#1a3d2a;border:1px solid #2a6d3d;"></div> Отпуск</div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#3d1a1a;border:1px solid #6d2a2a;"></div> Больничный</div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#2a1a3d;border:1px solid #4a2a6d;"></div> Отгул</div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#3d2a1a;border:1px solid #6d4a2a;"></div> Б/С</div>
+                    <div class="legend-item"><div class="legend-dot" style="background:#1a2a3d;border:1px solid #2a4a6d;"></div> Доп.смена</div>
+                </div>
+            </div>
+
+            <!-- Вкладка Профиль -->
+            <div class="tab-content" id="tab-profile">
+                <div class="info-card">
+                    <div class="info-card-title">👤 Личные данные</div>
+                    <div id="profileInfo"></div>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-title">📅 Статистика смен</div>
+                    <div id="shiftStats"></div>
+                </div>
+                <button class="btn btn-primary btn-block" onclick="recalculateAllShifts()" style="margin-top:16px;">
+                    🔄 Пересчитать все смены с начальной даты
+                </button>
+            </div>
+        </div>
+
+        <!-- Модальное окно -->
+        <div class="modal-overlay hidden" id="dayModal">
+            <div class="modal">
+                <div class="modal-title" id="modalDateTitle">Выберите тип дня</div>
+                <div class="modal-info" id="modalAutoInfo"></div>
+                <div class="form-group">
+                    <label class="form-label">Дата</label>
+                    <input type="date" class="form-input" id="modalDate">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Тип</label>
+                    <select class="form-select" id="modalType">
+                        <option value="auto">Авто (по графику)</option>
+                        <option value="shift">Смена (принудительно)</option>
+                        <option value="night_shift">Ночная смена</option>
+                        <option value="overtime">Подработка</option>
+                        <option value="vacation">Отпуск</option>
+                        <option value="sick">Больничный</option>
+                        <option value="dayoff">Отгул</option>
+                        <option value="unpaid">Б/С (без содержания)</option>
+                        <option value="extra">Дополнительная смена</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn btn-secondary" onclick="closeDayModal()">Отмена</button>
+                    <button class="btn btn-primary" onclick="saveDayStatus()">Сохранить</button>
+                    <button class="btn btn-danger btn-sm" onclick="clearDayStatus()" style="flex:0.5;">Сбросить</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast -->
+        <div class="toast hidden" id="toast"></div>
+    </div>
+
+    <script>
+        // ==================== СОСТОЯНИЕ ПРИЛОЖЕНИЯ ====================
+        const APP_STATE = {
+            isLoggedIn: false,
+            isRegistered: false,
+            user: null,
+            currentMonth: new Date().getMonth(),
+            currentYear: new Date().getFullYear(),
+            dayStatuses: {}, // ключ: 'YYYY-MM-DD', значение: {type: string, time?: string}
+            selectedDate: null,
+        };
+
+        // ==================== ЗАГРУЗКА/СОХРАНЕНИЕ ====================
+        function loadState() {
+            const saved = localStorage.getItem('warehouse_app_state_v3');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    APP_STATE.isLoggedIn = parsed.isLoggedIn || false;
+                    APP_STATE.isRegistered = parsed.isRegistered || false;
+                    APP_STATE.user = parsed.user || null;
+                    APP_STATE.dayStatuses = parsed.dayStatuses || {};
+                } catch (e) {
+                    console.error('Ошибка загрузки состояния:', e);
+                }
+            }
+        }
+
+        function saveState() {
+            const toSave = {
+                isLoggedIn: APP_STATE.isLoggedIn,
+                isRegistered: APP_STATE.isRegistered,
+                user: APP_STATE.user,
+                dayStatuses: APP_STATE.dayStatuses,
+            };
+            localStorage.setItem('warehouse_app_state_v3', JSON.stringify(toSave));
+        }
+
+        // ==================== РАСЧЁТ СМЕН ПО ГРАФИКУ ====================
+        function isNightShift(workTime) {
+            return workTime && (workTime.includes('20:00-08:00') || workTime === '20:00-08:00');
+        }
+
+        function calculateShiftForDate(dateStr, user) {
+            if (!user || !user.schedule || !user.startDate) return null;
+
+            const date = new Date(dateStr + 'T00:00:00');
+            const startDate = new Date(user.startDate + 'T00:00:00');
+
+            if (date < startDate) return null;
+
+            const diffDays = Math.floor((date - startDate) / (1000 * 60 * 60 * 24));
+            const schedule = user.schedule;
+            const workTime = user.workTime;
+            let isWorking = false;
+            let isNight = false;
+
+            switch (schedule) {
+                case '5/2':
+                    const dayOfWeek = date.getDay();
+                    isWorking = dayOfWeek >= 1 && dayOfWeek <= 5;
+                    isNight = isNightShift(workTime);
+                    break;
+
+                case '2/2':
+                    const cyclePos22 = diffDays % 4;
+                    isWorking = cyclePos22 < 2;
+                    isNight = isNightShift(workTime);
+                    break;
+
+                case '2/2/2':
+                    const cyclePos222 = diffDays % 6;
+                    if (cyclePos222 < 2) {
+                        isWorking = true;
+                        isNight = false;
+                    } else if (cyclePos222 < 4) {
+                        isWorking = true;
+                        isNight = true;
+                    } else {
+                        isWorking = false;
+                    }
+                    break;
+
+                case '3/1':
+                    const cyclePos31 = diffDays % 4;
+                    isWorking = cyclePos31 < 3;
+                    isNight = isNightShift(workTime);
+                    break;
+
+                case '2/2 только ночь':
+                    const cyclePosNight = diffDays % 4;
+                    isWorking = cyclePosNight < 2;
+                    isNight = true;
+                    break;
+
+                default:
+                    return null;
+            }
+
+            if (isWorking) {
+                return {
+                    type: isNight ? 'night_shift' : 'shift',
+                    time: workTime,
+                    auto: true,
+                };
+            }
+            return null;
+        }
+
+        function recalculateAllShifts() {
+            if (!APP_STATE.user || !APP_STATE.user.startDate) {
+                showToast('Нет данных о начале работы. Обновите профиль.');
+                return;
+            }
+
+            const user = APP_STATE.user;
+            const startDate = new Date(user.startDate + 'T00:00:00');
+            const endDate = new Date();
+            endDate.setFullYear(endDate.getFullYear() + 1);
+
+            let count = 0;
+            const current = new Date(startDate);
+
+            while (current <= endDate) {
+                const dateStr = current.toISOString().split('T')[0];
+
+                const existing = APP_STATE.dayStatuses[dateStr];
+                if (existing && existing.manual) {
+                    current.setDate(current.getDate() + 1);
+                    continue;
+                }
+
+                const shift = calculateShiftForDate(dateStr, user);
+                if (shift) {
+                    APP_STATE.dayStatuses[dateStr] = {
+                        type: shift.type,
+                        time: shift.time,
+                        auto: true,
+                        manual: false,
+                    };
+                    count++;
+                } else {
+                    if (APP_STATE.dayStatuses[dateStr] && APP_STATE.dayStatuses[dateStr].auto && !APP_STATE.dayStatuses[dateStr].manual) {
+                        delete APP_STATE.dayStatuses[dateStr];
+                        count++;
+                    }
+                }
+
+                current.setDate(current.getDate() + 1);
+            }
+
+            saveState();
+            renderCalendar();
+            renderProfile();
+            showToast(`Пересчитано смен: ${count}. Календарь обновлён!`);
+        }
+
+        // ==================== ИНИЦИАЛИЗАЦИЯ ====================
+        function init() {
+            loadState();
+
+            if (APP_STATE.isLoggedIn && APP_STATE.user) {
+                if (APP_STATE.user.startDate && Object.keys(APP_STATE.dayStatuses).length === 0) {
+                    recalculateAllShifts();
+                }
+                showMainScreen();
+            } else if (APP_STATE.isRegistered) {
+                showAuthScreen('login');
+            } else {
+                showAuthScreen('register');
+            }
+        }
+
+        // ==================== ЭКРАНЫ ====================
+        function showSplash(name) {
+            const splash = document.getElementById('splashScreen');
+            document.getElementById('welcomeUserText').textContent = `Привет, ${name}!`;
+            splash.classList.remove('hidden');
+            splash.style.display = 'flex';
+            document.getElementById('authScreen').classList.remove('active');
+            document.getElementById('mainScreen').classList.remove('active');
+
+            setTimeout(() => {
+                splash.classList.add('hidden');
+                setTimeout(() => {
+                    splash.style.display = 'none';
+                }, 500);
+            }, 2000);
+        }
+
+        function showAuthScreen(mode) {
+            document.getElementById('splashScreen').classList.add('hidden');
+            document.getElementById('splashScreen').style.display = 'none';
+            document.getElementById('authScreen').classList.add('active');
+            document.getElementById('mainScreen').classList.remove('active');
+
+            const isRegister = mode === 'register';
+            document.getElementById('authModeText').textContent = isRegister ? 'Регистрация нового сотрудника' : 'Вход в аккаунт';
+            document.getElementById('authSubmitBtn').textContent = isRegister ? 'Зарегистрироваться' : 'Войти';
+            document.getElementById('switchAuthMode').textContent = isRegister ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться';
+
+            const registerFields = ['emailGroup', 'phoneGroup', 'positionGroup', 'scheduleGroup', 'timeGroup', 'startDateGroup'];
+            registerFields.forEach(id => {
+                document.getElementById(id).style.display = isRegister ? 'flex' : 'none';
+            });
+
+            if (isRegister) {
+                document.getElementById('startDate').value = new Date().toISOString().split('T')[0];
+            }
+
+            document.getElementById('switchAuthMode').onclick = () => {
+                showAuthScreen(isRegister ? 'login' : 'register');
+            };
+
+            document.getElementById('authForm').onsubmit = (e) => {
+                e.preventDefault();
+                handleAuth(isRegister);
+            };
+        }
+
+        function handleAuth(isRegister) {
+            const fullName = document.getElementById('fullName').value.trim();
+            const password = document.getElementById('password').value.trim();
+
+            if (!fullName || !password) {
+                showToast('Заполните обязательные поля');
+                return;
+            }
+
+            if (isRegister) {
+                const email = document.getElementById('email').value.trim();
+                const phone = document.getElementById('phone').value.trim();
+                const position = document.getElementById('position').value;
+                const schedule = document.getElementById('schedule').value;
+                const workTime = document.getElementById('workTime').value;
+                const startDate = document.getElementById('startDate').value;
+
+                if (!email || !phone || !position || !schedule || !workTime || !startDate) {
+                    showToast('Заполните все поля');
+                    return;
+                }
+
+                const user = {
+                    fullName,
+                    email,
+                    phone,
+                    position,
+                    schedule,
+                    workTime,
+                    startDate,
+                    password,
+                };
+
+                const users = JSON.parse(localStorage.getItem('warehouse_users_v3') || '{}');
+                users[email] = user;
+                localStorage.setItem('warehouse_users_v3', JSON.stringify(users));
+
+                APP_STATE.user = user;
+                APP_STATE.isRegistered = true;
+                APP_STATE.isLoggedIn = true;
+                APP_STATE.dayStatuses = {};
+                saveState();
+
+                recalculateAllShifts();
+
+                showToast('Регистрация успешна! Смены рассчитаны.');
+                showSplash(fullName.split(' ')[0]);
+                setTimeout(() => showMainScreen(), 2200);
+            } else {
+                const users = JSON.parse(localStorage.getItem('warehouse_users_v3') || '{}');
+                let foundUser = null;
+
+                for (const key in users) {
+                    if (users[key].fullName === fullName || users[key].email === fullName) {
+                        if (users[key].password === password) {
+                            foundUser = users[key];
+                            break;
+                        }
+                    }
+                }
+
+                if (foundUser) {
+                    APP_STATE.user = foundUser;
+                    APP_STATE.isLoggedIn = true;
+
+                    if (foundUser.startDate && Object.keys(APP_STATE.dayStatuses).filter(k => APP_STATE.dayStatuses[k] && APP_STATE.dayStatuses[k].auto).length === 0) {
+                        recalculateAllShifts();
+                    }
+
+                    saveState();
+                    showToast('Вход выполнен!');
+                    showSplash(foundUser.fullName.split(' ')[0]);
+                    setTimeout(() => showMainScreen(), 2200);
+                } else {
+                    showToast('Неверные данные. Проверьте ФИО/email и пароль');
+                }
+            }
+        }
+
+        function showMainScreen() {
+            document.getElementById('splashScreen').classList.add('hidden');
+            document.getElementById('splashScreen').style.display = 'none';
+            document.getElementById('authScreen').classList.remove('active');
+            document.getElementById('mainScreen').classList.add('active');
+
+            const user = APP_STATE.user;
+            if (user) {
+                const nameParts = user.fullName.split(' ');
+                const shortName = nameParts.length >= 2 ? `${nameParts[0]} ${nameParts[1].charAt(0)}.` : user.fullName;
+                document.getElementById('userNameTop').textContent = shortName;
+                document.getElementById('userRoleTop').textContent = user.position;
+                document.getElementById('userAvatar').textContent = user.fullName.charAt(0).toUpperCase();
+            }
+
+            renderCalendar();
+            renderProfile();
+            updateScheduleInfo();
+        }
+
+        function logout() {
+            APP_STATE.isLoggedIn = false;
+            saveState();
+            document.getElementById('mainScreen').classList.remove('active');
+            showAuthScreen('login');
+            showToast('Вы вышли из аккаунта');
+        }
+
+        // ==================== ТАБЫ ====================
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('tab-btn')) {
+                const tabName = e.target.dataset.tab;
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                document.getElementById('tab-' + tabName).classList.add('active');
+                if (tabName === 'profile') renderProfile();
+            }
+        });
+
+        // ==================== КАЛЕНДАРЬ ====================
+        function changeMonth(delta) {
+            APP_STATE.currentMonth += delta;
+            if (APP_STATE.currentMonth > 11) {
+                APP_STATE.currentMonth = 0;
+                APP_STATE.currentYear++;
+            }
+            if (APP_STATE.currentMonth < 0) {
+                APP_STATE.currentMonth = 11;
+                APP_STATE.currentYear--;
+            }
+            renderCalendar();
+            updateScheduleInfo();
+        }
+
+        function renderCalendar() {
+            const monthNames = [
+                'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+                'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+            ];
+            const dayHeaders = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+            document.getElementById('calendarMonth').textContent = `${monthNames[APP_STATE.currentMonth]} ${APP_STATE.currentYear}`;
+
+            const grid = document.getElementById('calendarDays');
+            grid.innerHTML = '';
+
+            dayHeaders.forEach(d => {
+                const header = document.createElement('div');
+                header.className = 'calendar-day-header';
+                header.textContent = d;
+                grid.appendChild(header);
+            });
+
+            const firstDay = new Date(APP_STATE.currentYear, APP_STATE.currentMonth, 1);
+            let startDay = firstDay.getDay();
+            if (startDay === 0) startDay = 7;
+            startDay--;
+
+            const daysInMonth = new Date(APP_STATE.currentYear, APP_STATE.currentMonth + 1, 0).getDate();
+            const today = new Date();
+            const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+
+            for (let i = 0; i < startDay; i++) {
+                const empty = document.createElement('div');
+                empty.className = 'calendar-day empty';
+                grid.appendChild(empty);
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${APP_STATE.currentYear}-${String(APP_STATE.currentMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+                const dayEl = document.createElement('div');
+                dayEl.className = 'calendar-day';
+                dayEl.dataset.date = dateStr;
+
+                const dayNum = document.createElement('span');
+                dayNum.textContent = day;
+                dayEl.appendChild(dayNum);
+
+                if (dateStr === todayStr) {
+                    dayEl.classList.add('today');
+                }
+
+                const status = APP_STATE.dayStatuses[dateStr];
+                if (status) {
+                    const typeClasses = {
+                        'shift': 'day-shift',
+                        'night_shift': 'night-shift',
+                        'overtime': 'overtime',
+                        'vacation': 'vacation',
+                        'sick': 'sick',
+                        'dayoff': 'day-off',
+                        'unpaid': 'unpaid',
+                        'extra': 'extra-work',
+                    };
+                    if (typeClasses[status.type]) {
+                        dayEl.classList.add(typeClasses[status.type]);
+                    }
+
+                    if (status.time && (status.type === 'shift' || status.type === 'night_shift')) {
+                        const timeSpan = document.createElement('span');
+                        timeSpan.className = 'calendar-day-time';
+                        timeSpan.textContent = status.time.substring(0, 5);
+                        dayEl.appendChild(timeSpan);
+                    }
+                } else {
+                    if (APP_STATE.user && APP_STATE.user.startDate) {
+                        const autoShift = calculateShiftForDate(dateStr, APP_STATE.user);
+                        if (autoShift) {
+                            const typeClasses = {
+                                'shift': 'day-shift',
+                                'night_shift': 'night-shift',
+                            };
+                            if (typeClasses[autoShift.type]) {
+                                dayEl.classList.add(typeClasses[autoShift.type]);
+                                dayEl.style.opacity = '0.5';
+                            }
+                            if (autoShift.time) {
+                                const timeSpan = document.createElement('span');
+                                timeSpan.className = 'calendar-day-time';
+                                timeSpan.textContent = autoShift.time.substring(0, 5);
+                                dayEl.appendChild(timeSpan);
+                            }
+                        }
+                    }
+                }
+
+                dayEl.onclick = () => openDayModal(dateStr);
+                grid.appendChild(dayEl);
+            }
+        }
+
+        function updateScheduleInfo() {
+            const container = document.getElementById('scheduleInfoContent');
+            const user = APP_STATE.user;
+
+            if (!user) {
+                container.innerHTML = '<div style="color:var(--text-secondary);">Нет данных</div>';
+                return;
+            }
+
+            const monthNames = [
+                'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+                'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+            ];
+
+            const year = APP_STATE.currentYear;
+            const month = APP_STATE.currentMonth;
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            let workingDays = 0;
+            let nightShifts = 0;
+            let dayShifts = 0;
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+                const status = APP_STATE.dayStatuses[dateStr];
+                let shiftType = null;
+
+                if (status && (status.type === 'shift' || status.type === 'night_shift')) {
+                    shiftType = status.type;
+                } else if (!status) {
+                    const autoShift = calculateShiftForDate(dateStr, user);
+                    if (autoShift) shiftType = autoShift.type;
+                }
+
+                if (shiftType === 'shift') {
+                    workingDays++;
+                    dayShifts++;
+                } else if (shiftType === 'night_shift') {
+                    workingDays++;
+                    nightShifts++;
+                }
+            }
+
+            container.innerHTML = `
+                <div class="info-row">
+                    <span class="info-label">График:</span>
+                    <span class="info-value">${user.schedule}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Время:</span>
+                    <span class="info-value">${user.workTime}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Начало работы:</span>
+                    <span class="info-value">${new Date(user.startDate).toLocaleDateString('ru-RU')}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Смен в ${monthNames[month].toLowerCase()}:</span>
+                    <span class="info-value">${workingDays} / ${daysInMonth} дней</span>
+                </div>
+                ${nightShifts > 0 ? `
+                <div class="info-row">
+                    <span class="info-label">Дневных смен:</span>
+                    <span class="info-value">${dayShifts}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Ночных смен:</span>
+                    <span class="info-value">${nightShifts}</span>
+                </div>` : ''}
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width:${(workingDays/daysInMonth*100).toFixed(1)}%"></div>
+                </div>
+            `;
+        }
+
+        // ==================== МОДАЛЬНОЕ ОКНО ====================
+        function openDayModal(dateStr) {
+            APP_STATE.selectedDate = dateStr || null;
+            const modal = document.getElementById('dayModal');
+            modal.classList.remove('hidden');
+
+            document.getElementById('modalDate').value = dateStr || '';
+            document.getElementById('modalDateTitle').textContent = dateStr ? `Изменить статус дня: ${dateStr}` : 'Добавить отметку дня';
+
+            const status = dateStr ? APP_STATE.dayStatuses[dateStr] : null;
+            const autoInfo = document.getElementById('modalAutoInfo');
+
+            if (status && status.manual) {
+                document.getElementById('modalType').value = status.type;
+                autoInfo.innerHTML = '⚠️ Этот день отмечен вручную';
+            } else if (status && status.auto) {
+                document.getElementById('modalType').value = status.type;
+                autoInfo.innerHTML = 'ℹ️ Этот день рассчитан автоматически по графику';
+            } else if (dateStr && APP_STATE.user) {
+                const autoShift = calculateShiftForDate(dateStr, APP_STATE.user);
+                if (autoShift) {
+                    document.getElementById('modalType').value = autoShift.type;
+                    autoInfo.innerHTML = `ℹ️ По графику здесь должна быть ${autoShift.type === 'night_shift' ? 'ночная' : 'дневная'} смена (${autoShift.time})`;
+                } else {
+                    document.getElementById('modalType').value = 'auto';
+                    autoInfo.innerHTML = 'ℹ️ По графику это выходной день';
+                }
+            } else {
+                document.getElementById('modalType').value = 'auto';
+                autoInfo.innerHTML = '';
+            }
+        }
+
+        function closeDayModal() {
+            document.getElementById('dayModal').classList.add('hidden');
+            APP_STATE.selectedDate = null;
+        }
+
+        function saveDayStatus() {
+            const date = document.getElementById('modalDate').value;
+            const type = document.getElementById('modalType').value;
+
+            if (!date) {
+                showToast('Выберите дату');
+                return;
+            }
+
+            const user = APP_STATE.user;
+            let timeStr = user ? user.workTime : '';
+
+            if (type === 'auto') {
+                delete APP_STATE.dayStatuses[date];
+                showToast('День сброшен до автоматического расчёта');
+            } else {
+                APP_STATE.dayStatuses[date] = {
+                    type: type,
+                    time: (type === 'shift' || type === 'night_shift') ? timeStr : null,
+                    auto: false,
+                    manual: true,
+                };
+                showToast('Статус дня сохранён вручную!');
+            }
+
+            saveState();
+            closeDayModal();
+            renderCalendar();
+            updateScheduleInfo();
+            renderProfile();
+        }
+
+        function clearDayStatus() {
+            const date = document.getElementById('modalDate').value;
+            if (date && APP_STATE.dayStatuses[date]) {
+                delete APP_STATE.dayStatuses[date];
+                saveState();
+                closeDayModal();
+                renderCalendar();
+                updateScheduleInfo();
+                showToast('Статус дня сброшен');
+            }
+        }
+
+        // ==================== ПРОФИЛЬ ====================
+        function renderProfile() {
+            const user = APP_STATE.user;
+            const profileInfo = document.getElementById('profileInfo');
+            const shiftStats = document.getElementById('shiftStats');
+
+            if (!user) {
+                profileInfo.innerHTML = '<div style="color:var(--text-secondary);">Нет данных</div>';
+                shiftStats.innerHTML = '<div style="color:var(--text-secondary);">Нет данных</div>';
+                return;
+            }
+
+            profileInfo.innerHTML = `
+                <div class="info-row">
+                    <span class="info-label">ФИО:</span>
+                    <span class="info-value">${user.fullName}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Email:</span>
+                    <span class="info-value">${user.email}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Телефон:</span>
+                    <span class="info-value">${user.phone}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Должность:</span>
+                    <span class="info-value">${user.position}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">График:</span>
+                    <span class="info-value">${user.schedule}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Время:</span>
+                    <span class="info-value">${user.workTime}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Начало:</span>
+                    <span class="info-value">${new Date(user.startDate).toLocaleDateString('ru-RU')}</span>
+                </div>
+            `;
+
+            let totalShifts = 0;
+            let totalNight = 0;
+            let totalDay = 0;
+            let manualOverrides = 0;
+
+            for (const key in APP_STATE.dayStatuses) {
+                const s = APP_STATE.dayStatuses[key];
+                if (s.type === 'shift') { totalShifts++; totalDay++; }
+                if (s.type === 'night_shift') { totalShifts++; totalNight++; }
+                if (s.manual) manualOverrides++;
+            }
+
+            shiftStats.innerHTML = `
+                <div class="info-row">
+                    <span class="info-label">Всего смен в календаре:</span>
+                    <span class="info-value">${totalShifts}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Дневных смен:</span>
+                    <span class="info-value">${totalDay}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Ночных смен:</span>
+                    <span class="info-value">${totalNight}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Ручных отметок:</span>
+                    <span class="info-value">${manualOverrides}</span>
+                </div>
+            `;
+        }
+
+        // ==================== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ====================
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+            clearTimeout(toast._timeout);
+            toast._timeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2500);
+        }
+
+        document.getElementById('dayModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeDayModal();
+            }
+        });
+
+        // ==================== ЗАПУСК ====================
+        init();
+    </script>
+</body>
+</html>
